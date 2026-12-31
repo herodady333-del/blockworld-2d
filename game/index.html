@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>BlockWorld 2D</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%237b5232'/%3E%3Crect width='16' height='5' fill='%2357a136'/%3E%3Crect x='2' y='7' width='3' height='2' fill='%236b4528'/%3E%3Crect x='9' y='10' width='4' height='2' fill='%236b4528'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="game-canvas"></canvas>
+
+  <!-- ================= HUD ================= -->
+  <div id="hud" class="hidden">
+    <div id="hud-top">
+      <div id="stat-bars">
+        <div class="stat-row">
+          <div id="hearts" class="icon-row"></div>
+        </div>
+        <div class="stat-row">
+          <div id="airbar" class="icon-row hidden"></div>
+        </div>
+      </div>
+      <div id="clock">
+        <canvas id="clock-canvas" width="48" height="48"></canvas>
+        <div id="clock-label">DAY 1</div>
+      </div>
+    </div>
+    <div id="hud-right">
+      <div id="depth-label">SURFACE</div>
+    </div>
+    <div id="item-label"></div>
+    <div id="hotbar" class="slot-row"></div>
+    <div id="hint-bar">
+      <span><b>WASD</b> move</span><span><b>SPACE</b> jump</span><span><b>SHIFT</b> sprint</span>
+      <span><b>LMB</b> mine / attack</span><span><b>RMB</b> place</span><span><b>E</b> inventory</span><span><b>1-9</b> select</span>
+    </div>
+    <div id="toast-area"></div>
+  </div>
+
+  <!-- ================= MAIN MENU ================= -->
+  <div id="screen-menu" class="screen">
+    <div class="menu-inner">
+      <h1 class="logo">BLOCK<span>WORLD</span> <em>2D</em></h1>
+      <p class="tagline">mine &middot; craft &middot; build &middot; survive</p>
+      <div class="menu-buttons">
+        <button class="btn btn-primary" id="btn-new">New World</button>
+        <button class="btn" id="btn-continue">Continue Game</button>
+        <button class="btn" id="btn-settings">Settings</button>
+      </div>
+      <p class="version">v1.0 &mdash; procedural sandbox</p>
+    </div>
+  </div>
+
+  <!-- ================= NEW WORLD ================= -->
+  <div id="screen-newworld" class="screen hidden">
+    <div class="panel">
+      <h2>New World</h2>
+      <label class="field">
+        <span>World Seed</span>
+        <input id="seed-input" type="text" maxlength="24" placeholder="random">
+      </label>
+      <label class="field">
+        <span>Difficulty</span>
+        <select id="difficulty-input">
+          <option value="peaceful">Peaceful</option>
+          <option value="normal" selected>Normal</option>
+          <option value="hard">Hard</option>
+        </select>
+      </label>
+      <div class="panel-actions">
+        <button class="btn btn-primary" id="btn-create">Create World</button>
+        <button class="btn" id="btn-new-back">Back</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SETTINGS ================= -->
+  <div id="screen-settings" class="screen hidden">
+    <div class="panel">
+      <h2>Settings</h2>
+      <label class="field slider-field">
+        <span>Master Volume</span>
+        <input id="vol-master" type="range" min="0" max="100" value="80">
+        <output id="vol-master-out">80</output>
+      </label>
+      <label class="field slider-field">
+        <span>Music &amp; Ambience</span>
+        <input id="vol-music" type="range" min="0" max="100" value="55">
+        <output id="vol-music-out">55</output>
+      </label>
+      <label class="field slider-field">
+        <span>Effects</span>
+        <input id="vol-sfx" type="range" min="0" max="100" value="85">
+        <output id="vol-sfx-out">85</output>
+      </label>
+      <label class="field slider-field">
+        <span>Screen Shake</span>
+        <input id="opt-shake" type="range" min="0" max="100" value="100">
+        <output id="opt-shake-out">100</output>
+      </label>
+      <div class="panel-actions">
+        <button class="btn btn-primary" id="btn-settings-back">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= PAUSE ================= -->
+  <div id="screen-pause" class="screen hidden">
+    <div class="panel">
+      <h2>Paused</h2>
+      <div id="pause-stats"></div>
+      <div class="panel-actions column">
+        <button class="btn btn-primary" id="btn-resume">Resume</button>
+        <button class="btn" id="btn-save">Save World</button>
+        <button class="btn" id="btn-pause-settings">Settings</button>
+        <button class="btn btn-danger" id="btn-quit">Save &amp; Quit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= INVENTORY ================= -->
+  <div id="screen-inventory" class="screen hidden">
+    <div class="inv-layout">
+      <div class="panel inv-panel">
+        <h2>Inventory</h2>
+        <div id="inv-grid" class="slot-grid"></div>
+        <h3>Hotbar</h3>
+        <div id="inv-hotbar" class="slot-row small"></div>
+        <p class="inv-hint">Click or drag to move items &middot; right-click to split stacks</p>
+      </div>
+      <div class="panel craft-panel">
+        <h2>Crafting</h2>
+        <div id="craft-list"></div>
+      </div>
+    </div>
+    <button class="btn btn-close" id="btn-inv-close">Close (E)</button>
+  </div>
+
+  <!-- ================= DEATH ================= -->
+  <div id="screen-dead" class="screen hidden">
+    <div class="panel death-panel">
+      <h2 class="death-title">You Died</h2>
+      <p id="death-cause">The world got the better of you.</p>
+      <div id="death-stats"></div>
+      <div class="panel-actions column">
+        <button class="btn btn-primary" id="btn-respawn">Respawn</button>
+        <button class="btn btn-danger" id="btn-dead-quit">Quit to Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="drag-ghost" class="hidden"></div>
+  <div id="tooltip" class="hidden"></div>
+  <div id="loading" class="screen">
+    <div class="loading-inner">
+      <div class="loading-title">BLOCKWORLD 2D</div>
+      <div class="loading-bar"><div class="loading-fill"></div></div>
+      <div class="loading-text">generating terrain...</div>
+    </div>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

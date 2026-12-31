@@ -1,0 +1,5 @@
+game/*.zip
+docs/*.zip
+__pycache__/
+*.pyc
+.DS_Store
